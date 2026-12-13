@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-12-12T17:29:10Z",
+ "generated_utc": "2026-12-13T06:59:18Z",
  "overall": "fail",
  "checks": [
   {
@@ -25,17 +25,17 @@
   {
    "name": "ocean-state",
    "state": "ok",
-   "detail": "newest HYCOM grid 8.5 h ago"
+   "detail": "newest HYCOM grid 59 min ago"
   },
   {
    "name": "gliders",
    "state": "fail",
-   "detail": "newest glider fix 8.1 d ago"
+   "detail": "newest glider fix 8.7 d ago"
   },
   {
    "name": "argo",
    "state": "ok",
-   "detail": "newest Argo profile 15.9 h ago"
+   "detail": "newest Argo profile 10.1 h ago"
   }
  ]
 }
