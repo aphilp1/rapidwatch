@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-12-20T05:23:36Z",
+ "generated_utc": "2026-12-20T10:57:43Z",
  "overall": "fail",
  "checks": [
   {
@@ -15,7 +15,7 @@
   {
    "name": "ndbc-buoys",
    "state": "warn",
-   "detail": "5/6 fresh \u00b7 newest 34 min ago \u00b7 42040 offline since 2026-06-17"
+   "detail": "5/6 fresh \u00b7 newest 28 min ago \u00b7 42040 offline since 2026-06-17"
   },
   {
    "name": "nws-lag",
@@ -25,17 +25,17 @@
   {
    "name": "ocean-state",
    "state": "ok",
-   "detail": "newest HYCOM grid 8.4 h ago"
+   "detail": "newest HYCOM grid 5.0 h ago"
   },
   {
    "name": "gliders",
    "state": "fail",
-   "detail": "newest glider fix 15.6 d ago"
+   "detail": "newest glider fix 15.8 d ago"
   },
   {
    "name": "argo",
    "state": "ok",
-   "detail": "newest Argo profile 13.0 h ago"
+   "detail": "newest Argo profile 18.6 h ago"
   }
  ]
 }
