@@ -50,5 +50,6 @@ jobs:
             echo "No data changes this run."
           else
             git commit -m "data: refresh live buoy/NHC snapshot [skip ci]"
+            git pull --rebase --autostash origin master || true   # the ocean job may have pushed meanwhile
             git push
           fi

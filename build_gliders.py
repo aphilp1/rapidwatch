@@ -16,7 +16,8 @@ Source: https://gliders.ioos.us/erddap  (IOOS National Glider DAC)
 Run:  python build_gliders.py
 Refreshable — re-run any time to pull the latest fixes.
 """
-import json, csv, io, ssl, pathlib, urllib.request
+import json, csv, io, re, ssl, pathlib, urllib.request
+from datetime import datetime, timedelta, timezone
 
 DIR = pathlib.Path(__file__).parent
 OUT = DIR / 'data' / 'gliders' / 'gliders_gulf.geojson'
@@ -25,26 +26,64 @@ OUT.parent.mkdir(parents=True, exist_ok=True)
 ERDDAP = ("https://gliders.ioos.us/erddap/tabledap/{id}.csv"
           "?time,latitude,longitude,depth,temperature,salinity,density,conductivity")
 
-# The active Gulf glider missions, from the DAC allDatasets catalog. Refreshed 2026-12-21:
-# usf-stella-20261209T0000 was the only mission inside the Gulf that had reported in the
-# previous 14 days. Removed as silent (last fix 2026-12-04 or earlier): ng1260-20260626T0000,
-# sg677-20260921T0000, unit_541-20260630T0000, ng1256/ng1241/ng1238-20260713T0000.
-# Missions start and end without notice and this list has gone stale four times, so
-# re-verify it against allDatasets whenever check_health.py reports gliders warn/fail.
-GLIDERS = [
-    {"id": "usf-stella-20261209T0000", "name": "usf-stella", "operator": "University of South Florida", "color": "#ff8a3d"},
-]
+# Active missions are found in the DAC catalog on every run (2026-12-21). Before that they were a
+# hand-kept list, which went stale four times as missions ended without notice.
+CATALOG = ("https://gliders.ioos.us/erddap/tabledap/allDatasets.csv"
+           "?datasetID%2Cinstitution%2CminTime%2CmaxTime%2CminLatitude%2CmaxLatitude%2CminLongitude%2CmaxLongitude"
+           "&maxTime%3E=")
+LASTFIX = "https://gliders.ioos.us/erddap/tabledap/{id}.csv?time%2Clatitude%2Clongitude&time%3E={since}"
+ACTIVE_DAYS = 14      # a mission silent for longer than this is dropped from the map
+MAX_GLIDERS = 8
+COLORS = ["#ff8a3d", "#46cfd6", "#c98bff", "#5ee68a", "#ff6b9d", "#ffd166", "#8fb8ff", "#f2f2f2"]
+OPERATORS = {"Naval Oceanographic Office": "US Navy (NAVOCEANO)"}
 VARS   = ["temperature", "salinity", "density", "conductivity"]
 NBINS  = 300      # track vertices (subsample the dense profile stream)
 SURF_M = 15.0     # "near surface" depth cutoff (m) for track colouring / surface readings
 
 _CTX = ssl.create_default_context()
 
-# Generous Gulf-of-Mexico + approaches box. These are hardcoded Gulf missions
-# (see GLIDERS below) — a fix outside this box is a bad GPS row from the DAC
+# Generous Gulf-of-Mexico + approaches box. Only Gulf missions are fetched
+# (see discover() below) — a fix outside this box is a bad GPS row from the DAC
 # feed (observed once for ng1260: a single trailing fix near 144E, 13N —
 # physically impossible for a ~1 kt Slocum glider to reach), not real transit.
 GULF_BBOX = {"lat": (16.0, 31.0), "lon": (-99.0, -78.0)}
+
+def in_gulf(la, lo):
+    """Inside the box and not on Florida's Atlantic side, which the box also covers."""
+    return (GULF_BBOX["lat"][0] <= la <= GULF_BBOX["lat"][1]
+            and GULF_BBOX["lon"][0] <= lo <= GULF_BBOX["lon"][1]
+            and not (la > 25.0 and lo > -81.0))
+
+def get_csv(url, timeout=90):
+    with urllib.request.urlopen(url, timeout=timeout, context=_CTX) as r:
+        return list(csv.reader(io.StringIO(r.read().decode("utf-8"))))[2:]      # skip names + units rows
+
+def discover():
+    """Missions that reported in the last ACTIVE_DAYS and whose recent fixes are in the Gulf."""
+    since = (datetime.now(timezone.utc) - timedelta(days=ACTIVE_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    found = []
+    for gid, inst, t0, t1, la0, la1, lo0, lo1 in (r for r in get_csv(CATALOG + since) if len(r) == 8):
+        if gid.endswith("-delayed") or not re.fullmatch(r"[\w-]+-\d{8}T\d{4}", gid):
+            continue
+        try:       # cheap first pass: does the mission's whole extent touch the Gulf box at all?
+            if (float(la0) > GULF_BBOX["lat"][1] or float(la1) < GULF_BBOX["lat"][0]
+                    or float(lo0) > GULF_BBOX["lon"][1] or float(lo1) < GULF_BBOX["lon"][0]):
+                continue
+        except ValueError:
+            continue
+        day = (datetime.fromisoformat(t1.replace("Z", "+00:00")) - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        try:
+            fixes = [(float(r[1]), float(r[2])) for r in get_csv(LASTFIX.format(id=gid, since=day))
+                     if r[1] not in ("", "NaN") and r[2] not in ("", "NaN")]
+        except Exception as e:
+            print(f"  {gid}: last fixes unreadable ({e}), skipped")
+            continue
+        # majority of the last day, so one bad GPS row cannot add or remove a mission
+        if fixes and sum(in_gulf(*f) for f in fixes) > len(fixes) / 2:
+            found.append((t1, t0, gid, inst))
+    found = sorted(sorted(found, reverse=True)[:MAX_GLIDERS], key=lambda f: (f[1], f[2]))   # oldest mission first
+    return [{"id": gid, "name": re.sub(r"-\d{8}T\d{4}$", "", gid), "operator": OPERATORS.get(inst, inst),
+             "color": COLORS[i]} for i, (_, _, gid, inst) in enumerate(found)]
 
 def fetch_rows(gid):
     with urllib.request.urlopen(ERDDAP.format(id=gid), timeout=240, context=_CTX) as r:
@@ -143,12 +182,29 @@ def build_glider(g):
     return track, now, {"id": g["name"], "n": n, "time": last["t"]}
 
 def main():
-    feats = []
-    print("Fetching Gulf Slocum gliders from IOOS DAC ...")
-    for g in GLIDERS:
-        tr, nw, s = build_glider(g)
-        feats += [tr, nw]
-        print(f"  {s['id']:10s}  {s['n']:6d} fixes   latest {s['time']}")
+    print("Finding active Gulf gliders in the IOOS DAC catalog ...")
+    gliders = discover()
+    if not gliders:
+        # keep the last file: its age then shows as a glider warning/failure in check_health.py
+        print(f"No Gulf mission has reported in {ACTIVE_DAYS} days; keeping the previous file.")
+        return
+    try:
+        old = json.loads(OUT.read_text(encoding="utf-8"))["features"]
+    except Exception:
+        old = []
+    feats, fresh = [], 0
+    for g in gliders:
+        try:
+            tr, nw, s = build_glider(g)
+            feats += [tr, nw]
+            fresh += 1
+            print(f"  {s['id']:12s}  {s['n']:6d} fixes   latest {s['time']}")
+        except Exception as e:      # one mission failing must not cost the others
+            kept = [f for f in old if f["properties"].get("dataset") == g["id"]]
+            feats += kept
+            print(f"  {g['id']}: fetch failed ({e}); {'kept its previous track' if kept else 'left out'}")
+    if not fresh:
+        raise SystemExit("every glider fetch failed; previous file left as it was")
     fc = {"type": "FeatureCollection", "features": feats}
     OUT.write_text(json.dumps(fc), encoding='utf-8')
     print(f"Written -> {OUT}  ({OUT.stat().st_size // 1024} KB)")

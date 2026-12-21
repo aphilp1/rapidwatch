@@ -19,7 +19,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 30         # HYCOM OPeNDAP subsetting can take several minutes
+    timeout-minutes: 45         # HYCOM OPeNDAP subsetting can take several minutes
     steps:
       - uses: actions/checkout@v4
 
@@ -31,16 +31,31 @@ jobs:
       - name: Install deps
         run: pip install --quiet netCDF4 numpy
 
+      # Each source is pulled on its own: a failure leaves that source's previous files in place and
+      # does not stop the others. The last step still marks the run failed, so it is never hidden.
+      # HYCOM's server drops requests often (6 of 30 runs to 2026-12-21), hence the retries.
       - name: Pull HYCOM ocean state
-        run: python build_ocean_state.py
+        id: hycom
+        continue-on-error: true
+        run: |
+          for i in 1 2 3; do
+            timeout 9m python build_ocean_state.py && exit 0
+            echo "HYCOM attempt $i failed"
+            sleep 60
+          done
+          exit 1
 
       - name: Pull real Argo float positions
+        id: argo
+        continue-on-error: true
         run: python build_argo.py
 
       # gliders move ~20+ km/day — without this step the Live Sensor Systems
       # "current position" markers freeze at whatever day was last committed
       - name: Pull live glider tracks (IOOS DAC)
-        run: python build_gliders.py
+        id: gliders
+        continue-on-error: true
+        run: timeout 10m python build_gliders.py
 
       # last line of defense: fails the run (no commit) if a glider/Argo fix
       # is physically implausible — see qc_check.py for the ng1260 incident
@@ -60,3 +75,9 @@ jobs:
             git pull --rebase --autostash origin master || true   # avoid racing the buoy job's push
             git push
           fi
+
+      - name: Report any source that failed
+        if: steps.hycom.outcome == 'failure' || steps.argo.outcome == 'failure' || steps.gliders.outcome == 'failure'
+        run: |
+          echo "HYCOM: ${{ steps.hycom.outcome }}  Argo: ${{ steps.argo.outcome }}  Gliders: ${{ steps.gliders.outcome }}"
+          exit 1
