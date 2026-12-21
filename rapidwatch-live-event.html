@@ -164,7 +164,7 @@ body.leaflet-dragging #map.probe.leaflet-grab{cursor:grabbing}
 <div class="panel" id="lyrs">
   <h3>Layers</h3>
   <div id="lrows"></div>
-  <div class="foot">Storms: NOAA/NHC (live + 30-min snapshot fallback). Radar: NEXRAD composite via Iowa State Mesonet. Satellite: NOAA GOES-East / GOES-West via NASA GIBS &amp; NOAA STAR. Outlook areas: NHC Graphical Tropical Weather Outlook. Buoys: NDBC + NWS. Gliders: IOOS DAC. Floats: Argo. Bathymetry: GEBCO.</div>
+  <div class="foot">Storms: NOAA/NHC (live + 30-min snapshot fallback). Radar: NEXRAD composite via Iowa State Mesonet, with NOAA/NWS as automatic backup. Satellite: NOAA GOES-East / GOES-West via NASA GIBS &amp; NOAA STAR. Outlook areas: NHC Graphical Tropical Weather Outlook. Buoys: NDBC + NWS. Gliders: IOOS DAC. Floats: Argo. Bathymetry: GEBCO.</div>
 </div>
 
 <div id="rcol">
@@ -204,7 +204,7 @@ const map=L.map('map',{zoomControl:false,attributionControl:true,minZoom:3,maxZo
 map.setMaxBounds([[-15,-250],[62,10]]);
 L.tileLayer.wms('https://wms.gebco.net/mapserv?',
   {layers:'GEBCO_LATEST',format:'image/png',version:'1.3.0',transparent:false,
-   attribution:'Bathymetry: GEBCO · Storms: NOAA/NHC · Radar: NEXRAD/IEM · Satellite: NOAA GOES · NASA GIBS',maxZoom:11}).addTo(map);
+   attribution:'Bathymetry: GEBCO · Storms: NOAA/NHC · Radar: NEXRAD/IEM, NWS · Satellite: NOAA GOES · NASA GIBS',maxZoom:11}).addTo(map);
 L.control.zoom({position:'bottomright'}).addTo(map);
 const NorthArrow=L.Control.extend({options:{position:'bottomright'},
   onAdd:function(){const d=L.DomUtil.create('div','rw-north');
@@ -221,8 +221,9 @@ function retryTiles(layer,tries){
     const t=e.tile; if(!t) return;
     const n=(seen.get(t)||0)+1; if(n>max) return;
     seen.set(t,n);
-    const base=t.src.split('#')[0].split('?')[0];
-    setTimeout(()=>{t.src=base+'?r='+n+Math.floor(Math.random()*1e4);},350*n);
+    const src=t.src.split('#')[0], wms=/[?&]service=wms/i.test(src);   // a WMS tile's query IS the request, so keep it
+    const base=wms?src.replace(/&_r=\d+/,'')+'&_r=':src.split('?')[0]+'?r=';
+    setTimeout(()=>{t.src=base+n+Math.floor(Math.random()*1e4);},350*n);
   });
   return layer;
 }
@@ -319,17 +320,38 @@ function loadHealth(){
 }
 loadHealth();setInterval(loadHealth,6e5);
 /* image-probe: works cross-origin (load/error events need no CORS) */
+const PROBE_MS=10000;   // a server that never answers fires neither load nor error for a long time, so cap the wait
+function imgAnswers(url){
+  return new Promise(res=>{
+    const im=new Image(), to=setTimeout(()=>{im.onload=im.onerror=null;im.src='';res(false);},PROBE_MS);
+    im.onload=()=>{clearTimeout(to);res(true);};
+    im.onerror=()=>{clearTimeout(to);res(false);};
+    im.src=url;
+  });
+}
 function probeImg(key,url,okDetail){
   setStatus(key,'','checking…');
-  const im=new Image();
-  im.onload=()=>setStatus(key,'ok',okDetail);
-  im.onerror=()=>setStatus(key,'fail','unreachable');
-  im.src=url;
+  imgAnswers(url).then(ok=>setStatus(key,ok?'ok':'fail',ok?okDetail:'unreachable'));
 }
 
-/* ══ NEXRAD composite radar + loop (IEM: current + 5-min-lagged frames) ══ */
+/* ══ NEXRAD composite radar + loop ══
+   Primary: Iowa State Mesonet (IEM) tiles, current + 5-min-lagged frames.
+   Backup (2026-12-21, after an IEM outage left the map with no radar): NOAA/NWS quality-controlled
+   composite over WMS. It keeps about 2 h of frames and returns the one nearest the TIME asked for. */
 const IEM='https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/';
-const radarNow=retryTiles(L.tileLayer(IEM+'nexrad-n0q-900913/{z}/{x}/{y}.png',{opacity:.8,pane:'radarPane',maxZoom:11}));
+const NWS_RADAR='https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows';
+const lagTime=m=>new Date(Date.now()-m*6e4).toISOString();
+let radarSrc='iem';
+function radarFrame(lag,opacity){
+  const o={opacity,pane:'radarPane',maxZoom:11};
+  if(radarSrc==='nws'){
+    const w=Object.assign(o,{layers:'conus_bref_qcd',format:'image/png',transparent:true,version:'1.1.1'});
+    if(lag)w.time=lagTime(lag);
+    return retryTiles(L.tileLayer.wms(NWS_RADAR,w));
+  }
+  return retryTiles(L.tileLayer(IEM+(lag?'nexrad-n0q-900913-m'+String(lag).padStart(2,'0')+'m':'nexrad-n0q-900913')+'/{z}/{x}/{y}.png',o));
+}
+let radarNow=radarFrame(0,.8);
 const radarLayer=L.layerGroup([radarNow]);
 const RADAR_LAGS=[50,45,40,35,30,25,20,15,10,5,0];   // minutes ago, oldest → newest
 /* frame dwell in ms — "1×" is the reference pace; slower speeds hold each frame longer */
@@ -343,11 +365,7 @@ function radarTick(){
 }
 function radarLoopStart(){
   if(!map.hasLayer(radarLayer)){document.querySelector('#lrows input[data-key="radar"]').click();}
-  if(!loopLayers){
-    loopLayers=RADAR_LAGS.map(m=>retryTiles(L.tileLayer(IEM+(m?('nexrad-n0q-900913-m'+String(m).padStart(2,'0')+'m'):'nexrad-n0q-900913')+'/{z}/{x}/{y}.png',
-      {opacity:0,pane:'radarPane',maxZoom:11})));
-    loopLayers.forEach(l=>l.addTo(map));
-  }
+  loopLayers=RADAR_LAGS.map(m=>radarFrame(m,0).addTo(map));   // built fresh each start so the frame ages match their labels
   radarNow.setOpacity(0); loopIdx=0;
   loopTimer=setInterval(radarTick,radarSpeed);
   document.getElementById('rl-btn').textContent='⏸ stop';
@@ -358,12 +376,34 @@ function radarSetSpeed(ms){
 }
 function radarLoopStop(){
   if(loopTimer){clearInterval(loopTimer);loopTimer=null;}
-  if(loopLayers) loopLayers.forEach(l=>l.setOpacity(0));
+  if(loopLayers){loopLayers.forEach(l=>l.remove());loopLayers=null;}
   radarNow.setOpacity(.8);
   document.getElementById('rl-btn').textContent='▶ loop';
   document.getElementById('rl-t').textContent='live';
 }
-setInterval(()=>{if(!loopTimer)radarNow.redraw();},3e5);   // refresh live radar tiles every 5 min
+function setRadarSource(src){
+  if(src===radarSrc)return;
+  const looping=!!loopTimer; if(looping)radarLoopStop();
+  radarSrc=src;
+  radarLayer.removeLayer(radarNow); radarNow=radarFrame(0,.8); radarLayer.addLayer(radarNow);
+  if(looping)radarLoopStart();
+}
+/* pick the source: IEM if it answers, else NWS. Re-run every 5 min, so the page moves to the backup if IEM
+   drops while it is open and moves back when IEM returns. */
+async function checkRadar(){
+  if(await imgAnswers(IEM+'nexrad-n0q-900913/6/15/26.png?'+Date.now())){
+    setRadarSource('iem'); setStatus('NEXRAD radar','ok','tiles serving'); return;
+  }
+  setRadarSource('nws');
+  const ok=await imgAnswers(NWS_RADAR+'?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=conus_bref_qcd&STYLES=&SRS=EPSG:4326'
+    +'&BBOX=-98,24,-80,34&WIDTH=64&HEIGHT=64&FORMAT=image/png&TRANSPARENT=true&_='+Date.now());
+  setStatus('NEXRAD radar',ok?'warn':'fail',ok?'NWS backup in use':'both sources unreachable',
+    'Iowa State Mesonet (primary) did not answer.'+(ok?' Showing the NOAA/NWS composite instead.':' The NOAA/NWS backup did not answer either.'));
+}
+setInterval(()=>{   // every 5 min: fresh radar, and re-check which source is answering
+  if(loopTimer){radarLoopStop();radarLoopStart();}else radarNow.redraw();
+  checkRadar();
+},3e5);
 
 /* ══ GOES satellite tile layers (NASA GIBS, "default" = newest available time) ══ */
 const goesGeo=retryTiles(L.tileLayer('https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_GeoColor/default/default/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png',
@@ -1138,7 +1178,7 @@ toggleLayers.forEach(t=>{if(t.on)t.lyr.addTo(map);});
 })();
 
 /* ══ remaining live diagnostics (image probes — no CORS needed) ══ */
-probeImg('NEXRAD radar',IEM+'nexrad-n0q-900913/6/15/26.png?'+Date.now(),'tiles serving');
+setStatus('NEXRAD radar','','checking…');checkRadar();
 probeImg('GOES tiles · GIBS','https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_GeoColor/default/default/GoogleMapsCompatible_Level7/6/22/16.png?'+Date.now(),'latest imagery');
 /* the sector-loop status row is set by drawGoesLoop()'s own load/error handlers */
 

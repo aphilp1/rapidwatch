@@ -25,23 +25,14 @@ OUT.parent.mkdir(parents=True, exist_ok=True)
 ERDDAP = ("https://gliders.ioos.us/erddap/tabledap/{id}.csv"
           "?time,latitude,longitude,depth,temperature,salinity,density,conductivity")
 
-# The active Gulf Slocum missions (discovered from the DAC allDatasets catalog,
-# refreshed 2026-09-09 — usf-stella-20260626T0000 ended 2026-07-08 with no
-# successor mission from that glider; replaced with usf-sam-20260908T0000, USF's
-# currently active Gulf mission (started 2026-09-08, reporting same day), so the
-# "Live Sensor Systems" card stops showing a 2-month-old fix labeled as "now".
-# Re-verify against allDatasets periodically, since missions start/end without
-# notice (this is the second time a hardcoded ID has gone stale — see the
-# 2026-08-14 fix for ng1256/ng1241/ng1238).
+# The active Gulf glider missions, from the DAC allDatasets catalog. Refreshed 2026-12-21:
+# usf-stella-20261209T0000 was the only mission inside the Gulf that had reported in the
+# previous 14 days. Removed as silent (last fix 2026-12-04 or earlier): ng1260-20260626T0000,
+# sg677-20260921T0000, unit_541-20260630T0000, ng1256/ng1241/ng1238-20260713T0000.
+# Missions start and end without notice and this list has gone stale four times, so
+# re-verify it against allDatasets whenever check_health.py reports gliders warn/fail.
 GLIDERS = [
-    {"id": "ng1260-20260626T0000",     "name": "ng1260",   "operator": "US Navy (NAVOCEANO)",      "color": "#ff8a3d"},
-    # 2026-10-06 (third stale-ID incident): usf-sam-20260908T0000 went silent 2026-09-20; replaced with
-    # sg677-20260921T0000, a Univ. of Southern Mississippi Seaglider (N Gulf off MS/AL, reporting daily). Not a Slocum.
-    {"id": "sg677-20260921T0000",      "name": "sg677",     "operator": "Univ. of Southern Mississippi", "color": "#46cfd6"},
-    {"id": "unit_541-20260630T0000",   "name": "unit_541",  "operator": "Texas A&M University",      "color": "#c98bff"},
-    {"id": "ng1256-20260713T0000",     "name": "ng1256",   "operator": "US Navy (NAVOCEANO)",      "color": "#5ee68a"},
-    {"id": "ng1241-20260713T0000",     "name": "ng1241",   "operator": "US Navy (NAVOCEANO)",      "color": "#ff6b9d"},
-    {"id": "ng1238-20260713T0000",     "name": "ng1238",   "operator": "US Navy (NAVOCEANO)",      "color": "#ffd166"},
+    {"id": "usf-stella-20261209T0000", "name": "usf-stella", "operator": "University of South Florida", "color": "#ff8a3d"},
 ]
 VARS   = ["temperature", "salinity", "density", "conductivity"]
 NBINS  = 300      # track vertices (subsample the dense profile stream)
