@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-12-22T22:03:01Z",
+ "generated_utc": "2026-12-22T23:02:42Z",
  "overall": "warn",
  "checks": [
   {
@@ -20,22 +20,22 @@
   {
    "name": "nws-lag",
    "state": "ok",
-   "detail": "NWS within 1.2 h of NDBC on 42001"
+   "detail": "NWS within 20 min of NDBC on 42001"
   },
   {
    "name": "ocean-state",
    "state": "ok",
-   "detail": "newest HYCOM grid 7.1 h ago"
+   "detail": "newest HYCOM grid 2.0 h ago"
   },
   {
    "name": "gliders",
    "state": "ok",
-   "detail": "newest glider fix 15.1 h ago"
+   "detail": "newest glider fix 12.1 h ago"
   },
   {
    "name": "argo",
    "state": "ok",
-   "detail": "newest Argo profile 14.7 h ago"
+   "detail": "newest Argo profile 4.9 h ago"
   }
  ]
 }
