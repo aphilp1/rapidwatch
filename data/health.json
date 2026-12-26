@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-12-26T17:02:37Z",
+ "generated_utc": "2026-12-26T18:02:44Z",
  "overall": "fail",
  "checks": [
   {
@@ -25,7 +25,7 @@
   {
    "name": "ocean-state",
    "state": "ok",
-   "detail": "newest HYCOM grid 5.0 h ago"
+   "detail": "newest HYCOM grid 6.0 h ago"
   },
   {
    "name": "gliders",
@@ -35,7 +35,7 @@
   {
    "name": "argo",
    "state": "warn",
-   "detail": "Argo fetch failing for 3.6 h (HTTP Error 503: Service Unavailable); showing 38 floats kept from the last good fetch (2026-12-26T06:28:58Z)"
+   "detail": "Argo fetch failing for 4.6 h (HTTP Error 503: Service Unavailable); showing 38 floats kept from the last good fetch (2026-12-26T06:28:58Z)"
   }
  ]
 }
