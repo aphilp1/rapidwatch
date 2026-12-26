@@ -1,5 +1,10 @@
 #YY  MM DD hh mm WDIR WSPD GST  WVHT   DPD   APD MWD   PRES  ATMP  WTMP  DEWP  VIS PTDY  TIDE
 #yr  mo dy hr mn degT m/s  m/s     m   sec   sec degT   hPa  degC  degC  degC  nmi  hPa    ft
+2026 12 26 10 30  80  6.0  8.0    MM    MM    MM  MM 1028.9  14.2    MM   8.2   MM   MM    MM
+2026 12 26 10 20  90  6.0  8.0   0.8     4   3.9  92 1028.8  14.1    MM   7.9   MM   MM    MM
+2026 12 26 10 10  80  6.0  8.0   0.8    MM   3.9  92 1028.9  14.0    MM   7.8   MM   MM    MM
+2026 12 26 10 00  90  6.0  7.0    MM    MM    MM  MM 1028.9  14.0    MM   7.9   MM -0.3    MM
+2026 12 26 09 50  90  6.0  8.0   0.8     7   3.8 240 1028.8  14.0    MM   7.9   MM   MM    MM
 2026 12 26 09 40  90  6.0  8.0    MM    MM    MM  MM 1028.8  14.0    MM   7.7   MM   MM    MM
 2026 12 26 09 30  90  6.0  9.0    MM    MM    MM  MM 1028.9  14.0    MM   7.8   MM   MM    MM
 2026 12 26 09 20  90  6.0  9.0   0.8     7   3.9 238 1028.9  13.9    MM   7.7   MM   MM    MM
@@ -7,8 +12,3 @@
 2026 12 26 09 00  90  6.0  9.0    MM    MM    MM  MM 1029.0  13.7    MM   7.2   MM -0.6    MM
 2026 12 26 08 50 100  6.0  9.0   0.8     7   4.1 229 1028.8  13.7    MM   7.0   MM   MM    MM
 2026 12 26 08 40  90  6.0  9.0   0.8    MM   4.1 229 1028.9  13.6    MM   6.9   MM   MM    MM
-2026 12 26 08 30  90  6.0  8.0    MM    MM    MM  MM 1029.0  13.6    MM   6.8   MM   MM    MM
-2026 12 26 08 20  90  5.0  8.0   0.8     7   4.0 234 1029.0  13.3    MM   6.0   MM   MM    MM
-2026 12 26 08 10 100  5.0  8.0   0.8    MM   4.0 234 1029.2  13.4    MM   6.4   MM   MM    MM
-2026 12 26 08 00 100  5.0  7.0    MM    MM    MM  MM 1029.3  13.4    MM   6.3   MM -1.4    MM
-2026 12 26 07 50  90  5.0  8.0   0.8     7   4.1 235 1029.3  13.3    MM   6.2   MM   MM    MM
