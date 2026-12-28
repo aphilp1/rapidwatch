@@ -1,6 +1,6 @@
 {
- "generated_utc": "2026-12-28T21:02:41Z",
- "overall": "fail",
+ "generated_utc": "2026-12-28T21:13:12Z",
+ "overall": "warn",
  "checks": [
   {
    "name": "filenames",
@@ -25,17 +25,17 @@
   {
    "name": "ocean-state",
    "state": "ok",
-   "detail": "newest HYCOM grid 6.0 h ago"
+   "detail": "newest HYCOM grid 13 min ago"
   },
   {
    "name": "gliders",
-   "state": "fail",
-   "detail": "newest glider fix 6.4 d ago"
+   "state": "ok",
+   "detail": "newest glider fix 6.7 h ago"
   },
   {
    "name": "argo",
-   "state": "ok",
-   "detail": "newest Argo profile 10.6 h ago"
+   "state": "warn",
+   "detail": "Argo fetch failing for 9 min (HTTP Error 503: Service Unavailable); showing 38 floats kept from the last good fetch (2026-12-28T14:10:22Z)"
   }
  ]
 }
