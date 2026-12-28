@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-12-28T13:02:49Z",
+ "generated_utc": "2026-12-28T14:03:03Z",
  "overall": "fail",
  "checks": [
   {
@@ -20,12 +20,12 @@
   {
    "name": "nws-lag",
    "state": "ok",
-   "detail": "NWS within 20 min of NDBC on 42001"
+   "detail": "NWS within 30 min of NDBC on 42001"
   },
   {
    "name": "ocean-state",
    "state": "ok",
-   "detail": "newest HYCOM grid 7.0 h ago"
+   "detail": "newest HYCOM grid 8.1 h ago"
   },
   {
    "name": "gliders",
@@ -34,8 +34,8 @@
   },
   {
    "name": "argo",
-   "state": "warn",
-   "detail": "Argo fetch failing for 47.6 h (HTTP Error 503: Service Unavailable); showing 38 floats kept from the last good fetch (2026-12-26T06:28:58Z)"
+   "state": "fail",
+   "detail": "Argo fetch failing for 2.0 d (HTTP Error 503: Service Unavailable); showing 38 floats kept from the last good fetch (2026-12-26T06:28:58Z)"
   }
  ]
 }
