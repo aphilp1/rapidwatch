@@ -1,5 +1,5 @@
 {
- "generated_utc": "2026-12-29T05:02:40Z",
+ "generated_utc": "2026-12-29T06:02:35Z",
  "overall": "warn",
  "checks": [
   {
@@ -25,17 +25,17 @@
   {
    "name": "ocean-state",
    "state": "ok",
-   "detail": "newest HYCOM grid 5.0 h ago"
+   "detail": "newest HYCOM grid 6.0 h ago"
   },
   {
    "name": "gliders",
    "state": "ok",
-   "detail": "newest glider fix 10.0 h ago"
+   "detail": "newest glider fix 11.0 h ago"
   },
   {
    "name": "argo",
    "state": "warn",
-   "detail": "Argo fetch failing for 8.0 h (https://erddap.ifremer.fr/erddap/tabledap/ArgoFloats.csv?pla); showing 38 floats kept from the last good fetch (2026-12-28T14:10:22Z)"
+   "detail": "Argo fetch failing for 9.0 h (https://erddap.ifremer.fr/erddap/tabledap/ArgoFloats.csv?pla); showing 38 floats kept from the last good fetch (2026-12-28T14:10:22Z)"
   }
  ]
 }
