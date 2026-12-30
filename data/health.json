@@ -1,6 +1,6 @@
 {
- "generated_utc": "2026-12-30T15:21:02Z",
- "overall": "warn",
+ "generated_utc": "2026-12-30T21:29:30Z",
+ "overall": "fail",
  "checks": [
   {
    "name": "filenames",
@@ -15,27 +15,27 @@
   {
    "name": "ndbc-buoys",
    "state": "warn",
-   "detail": "5/6 fresh \u00b7 newest 31 min ago \u00b7 42040 offline since 2026-06-17"
+   "detail": "5/6 fresh \u00b7 newest 30 min ago \u00b7 42040 offline since 2026-06-17"
   },
   {
    "name": "nws-lag",
    "state": "ok",
-   "detail": "NWS within 20 min of NDBC on 42001"
+   "detail": "NWS within 30 min of NDBC on 42001"
   },
   {
    "name": "ocean-state",
    "state": "warn",
-   "detail": "newest HYCOM grid 18.4 h ago"
+   "detail": "newest HYCOM grid 24.5 h ago"
   },
   {
    "name": "gliders",
    "state": "warn",
-   "detail": "newest glider fix 25.6 h ago"
+   "detail": "newest glider fix 31.8 h ago"
   },
   {
    "name": "argo",
-   "state": "warn",
-   "detail": "Argo fetch failing for 42.3 h (The read operation timed out); showing 38 floats kept from the last good fetch (2026-12-28T14:10:22Z)"
+   "state": "fail",
+   "detail": "Argo fetch failing for 2.0 d (<urlopen error timed out>); showing 38 floats kept from the last good fetch (2026-12-28T14:10:22Z)"
   }
  ]
 }
